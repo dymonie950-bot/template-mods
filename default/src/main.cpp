@@ -1,30 +1,34 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
-#include <Geode/modify/UILayer.hpp>
 #include <cmath>
 
 using namespace geode::prelude;
 
 static bool g_botEnabled = false;
 
-class $modify(SmartBotUILayer, UILayer) {
-    CCMenuItemSpriteExtra* m_toggleBtn = nullptr;
+class $modify(SmartBotPlayLayer, PlayLayer) {
+    struct Fields {
+        CCMenuItemSpriteExtra* toggleBtn = nullptr;
+        bool isHolding = false;
+        int jumpCooldown = 0;
+    };
 
-    bool init(GJBaseGameLayer* layer) {
-        if (!UILayer::init(layer)) return false;
+    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
 
         auto winSize = CCDirector::sharedDirector()->getWinSize();
         auto label = CCLabelBMFont::create(g_botEnabled ? "Bot: ON" : "Bot: OFF", "bigFont.fnt");
         label->setScale(0.45f);
+        label->setColor(g_botEnabled ? ccColor3B{100, 255, 100} : ccColor3B{255, 255, 255});
 
-        m_toggleBtn = CCMenuItemSpriteExtra::create(
+        m_fields->toggleBtn = CCMenuItemSpriteExtra::create(
             label,
             this,
-            menu_selector(SmartBotUILayer::onToggleBot)
+            menu_selector(SmartBotPlayLayer::onToggleBot)
         );
 
         auto menu = CCMenu::create();
-        menu->addChild(m_toggleBtn);
+        menu->addChild(m_fields->toggleBtn);
         menu->setPosition({75.f, winSize.height - 25.f});
         menu->setID("smartbot-menu"_spr);
         this->addChild(menu, 100);
@@ -34,18 +38,13 @@ class $modify(SmartBotUILayer, UILayer) {
 
     void onToggleBot(CCObject*) {
         g_botEnabled = !g_botEnabled;
-        if (auto label = typeinfo_cast<CCLabelBMFont*>(m_toggleBtn->getNormalImage())) {
-            label->setString(g_botEnabled ? "Bot: ON" : "Bot: OFF");
-            label->setColor(g_botEnabled ? ccColor3B{100, 255, 100} : ccColor3B{255, 255, 255});
+        if (m_fields->toggleBtn) {
+            if (auto label = typeinfo_cast<CCLabelBMFont*>(m_fields->toggleBtn->getNormalImage())) {
+                label->setString(g_botEnabled ? "Bot: ON" : "Bot: OFF");
+                label->setColor(g_botEnabled ? ccColor3B{100, 255, 100} : ccColor3B{255, 255, 255});
+            }
         }
     }
-};
-
-class $modify(SmartBotPlayLayer, PlayLayer) {
-    struct Fields {
-        bool isHolding = false;
-        int jumpCooldown = 0;
-    };
 
     void postUpdate(float dt) {
         PlayLayer::postUpdate(dt);
