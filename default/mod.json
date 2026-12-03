@@ -1,14 +1,29 @@
-{
-	"geode": "6.1.0",
-	"gd": {
-		"win": "2.2091",
-		"android": "2.2091",
-		"mac": "2.2091",
-		"ios": "2.2091"
-	},
-	"id": "dymonie.autobuilder",
-	"name": "AutoBuilder",
-	"version": "1.0.0",
-	"developer": "dymonie",
-	"description": "Offline one-button layout generator for GD 2.2091"
-}
+name: Build Geode Mod
+
+on:
+  push:
+    branches: [ main, Pathfinder ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - target: android32
+          - target: android64
+
+    name: Build ${{ matrix.config.target }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Move mod files to root
+        run: cp -rf default/* .
+
+      - uses: geode-sdk/build-geode-mod-docker@main
+        with:
+          target: ${{ matrix.config.target }}
+          upload: true
