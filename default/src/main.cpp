@@ -1,25 +1,14 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <Geode/loader/Mod.hpp>
+#include <Geode/binding/GameObject.hpp>
+#include <Geode/binding/PlayerObject.hpp>
 #include <cmath>
 #include <algorithm>
-#include <unordered_map>
 
 using namespace geode::prelude;
 
 static bool g_botEnabled = false;
-
-// getType() is a virtual + big switch — cache it per object ID.
-static std::unordered_map<int, GameObjectType> s_typeCache;
-
-static GameObjectType cachedType(GameObject* obj) {
-    int id = obj->m_objectID;
-    if (id <= 0) return obj->getType();      // generic objects — don't cache
-    auto it = s_typeCache.find(id);
-    if (it != s_typeCache.end()) return it->second;
-    auto t = obj->getType();
-    s_typeCache[id] = t;
-    return t;
-}
 
 class $modify(SmartBotPlayLayer, PlayLayer) {
     struct Fields {
@@ -75,7 +64,6 @@ class $modify(SmartBotPlayLayer, PlayLayer) {
         }
     }
 
-    // ── Input runs BEFORE PlayLayer::update() → zero input latency ────────────
     void update(float dt) {
         if (g_botEnabled) applyBotInput();
         PlayLayer::update(dt);
@@ -92,12 +80,8 @@ class $modify(SmartBotPlayLayer, PlayLayer) {
         auto* p1 = m_player1;
         if (!p1) return;
 
-        // Practice mode uses checkpoints that desync our tracking state.
         if (m_isPracticeMode) { releaseAll(); return; }
 
-        // ── Teleport / portal detection ──────────────────────────────────────
-        // A single-frame jump of >80px means a portal moved us. Don't spam
-        // input while the player is mid-teleport.
         auto curPos = p1->getPosition();
         if (m_fields->hasLastPos) {
             float dx = curPos.x - m_fields->lastPlayerPos.x;
@@ -139,8 +123,8 @@ class $modify(SmartBotPlayLayer, PlayLayer) {
         } else if (shouldJump && m_fields->jumpCooldown == 0) {
             p1->pushButton(PlayerButton::Jump);
             if (p2Active) p2->pushButton(PlayerButton::Jump);
-            m_fields->isHolding   = true;
-            m_fields->holdFrames  = 6;
+            m_fields->isHolding    = true;
+            m_fields->holdFrames   = 6;
             m_fields->jumpCooldown = 4;
         } else if (m_fields->isHolding) {
             releaseAll();
@@ -172,15 +156,15 @@ class $modify(SmartBotPlayLayer, PlayLayer) {
         bool  orbNearby   = false;
         bool  dashOrbNear = false;
 
-        for (auto* obj : CCArrayExt<GameObject*>(m_objects)) {
+        // Manual loop — works on all Geode versions
+        for (int i = 0; i < m_objects->count(); ++i) {
+            auto* obj = static_cast<GameObject*>(m_objects->objectAtIndex(i));
             if (!obj) continue;
 
-            // Coarse cull by position — cheap
             auto oPos = obj->getPosition();
             float dx  = oPos.x - pCX;
             if (dx < -30.f || dx > lookAhead) continue;
 
-            // Fine cull by AABB
             auto oRect = obj->getObjectRect();
             if (oRect.size.width <= 0.f || oRect.size.height <= 0.f) continue;
 
@@ -188,16 +172,14 @@ class $modify(SmartBotPlayLayer, PlayLayer) {
             float dy  = oCY - pCY;
             if (std::abs(dy) > vRange) continue;
 
-            auto type = cachedType(obj);
+            auto type = obj->getType();
             int  id   = obj->m_objectID;
 
-            // ── Dash orbs (green 1704 / pink 1751) ───────────────────────────
             if (id == 1704 || id == 1751) {
                 if (std::abs(dx) < 45.f && std::abs(dy) < 45.f)
                     dashOrbNear = true;
                 continue;
             }
-            // ── Regular orbs (yellow/blue/pink/green/black/red) ──────────────
             if (id == 36 || id == 84 || id == 141 || id == 1022 ||
                 id == 1330 || id == 1333) {
                 if (std::abs(dx) < 40.f && std::abs(dy) < 40.f)
@@ -205,10 +187,8 @@ class $modify(SmartBotPlayLayer, PlayLayer) {
                 continue;
             }
 
-            // Portals — teleport detection handles the state change
             if (type == GameObjectType::Portal) continue;
 
-            // ── Hazards (static + animated) ─────────────────────────────────
             if (type == GameObjectType::Hazard ||
                 type == GameObjectType::AnimatedHazard) {
                 if (flying) {
@@ -220,7 +200,6 @@ class $modify(SmartBotPlayLayer, PlayLayer) {
                         else          immedAbove = std::max(immedAbove, w);
                     }
                 } else {
-                    // Ignore hazards well above head-height — jumping into them is bad.
                     float relY = p->m_isUpsideDown ? -dy : dy;
                     if (relY < pH * 0.5f && dx > 10.f && dx < lookAhead) {
                         hazardAhead = true;
@@ -230,7 +209,6 @@ class $modify(SmartBotPlayLayer, PlayLayer) {
                 continue;
             }
 
-            // ── Solids / blocks ─────────────────────────────────────────────
             if (type == GameObjectType::Solid) {
                 if (flying) {
                     float w = (lookAhead - dx) / lookAhead;
@@ -238,7 +216,6 @@ class $modify(SmartBotPlayLayer, PlayLayer) {
                     else          dangerAbove += w;
                 } else {
                     float relY = p->m_isUpsideDown ? -dy : dy;
-                    // Only feet/body-level obstacles require a jump.
                     if (relY > -pH * 0.8f && relY < pH * 0.5f &&
                         dx > 15.f && dx < lookAhead * 0.9f) {
                         hazardAhead = true;
@@ -248,10 +225,8 @@ class $modify(SmartBotPlayLayer, PlayLayer) {
             }
         }
 
-        // ── Decide ──────────────────────────────────────────────────────────
         if (flying) {
             if (swing) {
-                // Swing copter: tap to flip. Do not hold.
                 if (immedBelow > immedAbove + 0.15f && !m_fields->isHolding) {
                     d.jump = true;
                     d.holdFrames = 1;
@@ -269,7 +244,6 @@ class $modify(SmartBotPlayLayer, PlayLayer) {
                 }
             }
         } else {
-            // Cube / ball / robot / spider
             bool nearGround =
                 std::abs(p->m_yVelocity) < 1.5f &&
                 (pRect.origin.y < 90.f ||
