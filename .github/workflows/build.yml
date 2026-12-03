@@ -2,7 +2,7 @@ name: Build Geode Mod
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, Pathfinder ]
   workflow_dispatch:
 
 jobs:
@@ -27,14 +27,4 @@ jobs:
         with:
           target: ${{ matrix.config.target }}
           upload: true
-
-  merge:
-    name: Merge
-    runs-on: ubuntu-latest
-    needs: ['build']
-
-    steps:
-      - uses: geode-sdk/build-geode-mod-docker@main
-        with:
-          upload: true
-
+          
