@@ -67,36 +67,36 @@ class $modify(SmartBotPlayLayer, PlayLayer) {
         bool shouldJump = false;
         bool shouldHold = false;
 
-        CCObject* obj = nullptr;
-        CCARRAY_FOREACH(m_objects, obj) {
-            auto gameObj = typeinfo_cast<GameObject*>(obj);
-            if (!gameObj || gameObj->m_isGroupDisabled) continue;
+        if (m_objects) {
+            for (auto* gameObj : CCArrayExt<GameObject*>(m_objects)) {
+                if (!gameObj || !gameObj->isVisible()) continue;
 
-            auto oPos = gameObj->getPosition();
-            float dx = oPos.x - pPos.x;
-            float dy = oPos.y - pPos.y;
+                auto oPos = gameObj->getPosition();
+                float dx = oPos.x - pPos.x;
+                float dy = oPos.y - pPos.y;
 
-            if (dx < -10.f || dx > lookAhead) continue;
+                if (dx < -10.f || dx > lookAhead) continue;
 
-            auto objType = gameObj->getType();
-            int id = gameObj->m_objectID;
+                auto objType = gameObj->getType();
+                int id = gameObj->m_objectID;
 
-            // 1. Jump over hazards/spikes
-            if (objType == GameObjectType::Hazard) {
-                if (std::abs(dy) < 28.f && dx > 12.f) {
-                    shouldJump = true;
+                // 1. Jump over hazards/spikes
+                if (objType == GameObjectType::Hazard) {
+                    if (std::abs(dy) < 28.f && dx > 12.f) {
+                        shouldJump = true;
+                    }
                 }
-            }
-            // 2. Jump onto solid walls/steps directly blocking path
-            else if (objType == GameObjectType::Solid) {
-                if (dy > -8.f && dy < 24.f && dx > 15.f && dx < lookAhead * 0.85f) {
-                    shouldJump = true;
+                // 2. Jump onto solid blocks/steps directly in path
+                else if (objType == GameObjectType::Solid) {
+                    if (dy > -8.f && dy < 24.f && dx > 15.f && dx < lookAhead * 0.85f) {
+                        shouldJump = true;
+                    }
                 }
-            }
-            // 3. Click jump orbs (Yellow=36, Blue=84, Pink=141, Green=1022, Black=1330, Red=1333)
-            else if (id == 36 || id == 84 || id == 141 || id == 1022 || id == 1330 || id == 1333) {
-                if (std::abs(dx) < 26.f && std::abs(dy) < 26.f) {
-                    shouldJump = true;
+                // 3. Click jump orbs (Yellow=36, Blue=84, Pink=141, Green=1022, Black=1330, Red=1333)
+                else if (id == 36 || id == 84 || id == 141 || id == 1022 || id == 1330 || id == 1333) {
+                    if (std::abs(dx) < 26.f && std::abs(dy) < 26.f) {
+                        shouldJump = true;
+                    }
                 }
             }
         }
