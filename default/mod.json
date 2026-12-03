@@ -1,17 +1,17 @@
-{
-	"geode": "{{ geode }}",
+ {
+	"geode": "v5.0.0",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091",
 		"mac": "2.2091",
 		"ios": "2.2091"
 	},
-	"id": "{{ id }}",
-	"name": "{{ name }}",
-	"version": "{{ version }}",
-	"developer": "{{ developer }}",
-	"description": "{{ description }}",
+	"id": "dymonie.autobuilder",
+	"name": "AutoBuilder",
+	"version": "v1.0.0",
+	"developer": "dymonie",
+	"description": "Offline one-button layout generator for GD 2.2091",
 	"dependencies": {
 		"geode.node-ids": ">=v1.23.3"
 	}
-}
+ }
