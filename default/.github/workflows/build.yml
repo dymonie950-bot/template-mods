@@ -1,41 +1,32 @@
-name: Build Geode Mod
+
+name: Build Pathfinder
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - "**"
+    branches: [ main ]
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        config:
-        - target: win
-        - target: macm1
-        - target: macintel
-        - target: ios
-        - target: android32
-        - target: android64
-
-    name: Build ${{ matrix.config.target }}
+    name: Build Geode Mod
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: geode-sdk/build-geode-mod-docker@v1
+      - name: Setup Geode SDK
+        uses: geode-sdk/setup-geode@main
+
+      - name: Build mod
+        run: |
+          geode build
+
+      - name: Upload Geode artifact
+        uses: actions/upload-artifact@v4
         with:
-          target: ${{ matrix.config.target }}
-          upload: true
-
-  merge:
-    name: Merge
-    runs-on: ubuntu-latest
-    needs: ['build']
-
-    steps:
-      - uses: geode-sdk/build-geode-mod-docker/merge@v1
-        with:
-          upload: true
+          name: Pathfinder-Geode
+          path: |
+            build/**/*.geode
+            *.geode
+            
