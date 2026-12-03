@@ -1,17 +1,12 @@
 {
-	"geode": "{{ geode }}",
-	"gd": {
-		"win": "2.2091",
-		"android": "2.2091",
-		"mac": "2.2091",
-		"ios": "2.2091"
-	},
-	"id": "{{ id }}",
-	"name": "{{ name }}",
-	"version": "{{ version }}",
-	"developer": "{{ developer }}",
-	"description": "{{ description }}",
-	"dependencies": {
-		"geode.node-ids": ">=v1.23.3"
-	}
+  "geode": "4.0.0",
+  "gd": {
+    "android": "2.2091",
+    "win": "2.2091"
+  },
+  "id": "guest1.pathfinder",
+  "name": "Pathfinder",
+  "version": "0.1.0",
+  "developer": "guest1",
+  "description": "Geometry Dash level pathfinding mod."
 }
