@@ -1,1 +1,40 @@
+name: Build Geode Mod
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - target: android32
+          - target: android64
+
+    name: Build ${{ matrix.config.target }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Move mod files to root
+        run: cp -rf default/* .
+
+      - uses: geode-sdk/build-geode-mod-docker@main
+        with:
+          target: ${{ matrix.config.target }}
+          upload: true
+
+  merge:
+    name: Merge
+    runs-on: ubuntu-latest
+    needs: ['build']
+
+    steps:
+      - uses: geode-sdk/build-geode-mod-docker@main
+        with:
+          upload: true
 
