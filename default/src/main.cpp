@@ -79,26 +79,29 @@ class $modify(SmartBotPlayLayer, PlayLayer) {
             if (dx < -10.f || dx > lookAhead) continue;
 
             auto objType = gameObj->getType();
+            int id = gameObj->m_objectID;
 
+            // 1. Jump over hazards/spikes
             if (objType == GameObjectType::Hazard) {
                 if (std::abs(dy) < 28.f && dx > 12.f) {
                     shouldJump = true;
                 }
-            } else if (objType == GameObjectType::Solid) {
+            }
+            // 2. Jump onto solid walls/steps directly blocking path
+            else if (objType == GameObjectType::Solid) {
                 if (dy > -8.f && dy < 24.f && dx > 15.f && dx < lookAhead * 0.85f) {
                     shouldJump = true;
                 }
-            } else if (objType == GameObjectType::YellowJumpRing ||
-                       objType == GameObjectType::PinkJumpRing ||
-                       objType == GameObjectType::RedJumpRing ||
-                       objType == GameObjectType::BlueJumpRing ||
-                       objType == GameObjectType::GreenJumpRing) {
+            }
+            // 3. Click jump orbs (Yellow=36, Blue=84, Pink=141, Green=1022, Black=1330, Red=1333)
+            else if (id == 36 || id == 84 || id == 141 || id == 1022 || id == 1330 || id == 1333) {
                 if (std::abs(dx) < 26.f && std::abs(dy) < 26.f) {
                     shouldJump = true;
                 }
             }
         }
 
+        // Ship/UFO/Wave altitude control (prevents floor crashes without spamming)
         if (m_player1->m_isShip || m_player1->m_isBird || m_player1->m_isDart) {
             if (pPos.y < 75.f) {
                 shouldHold = true;
