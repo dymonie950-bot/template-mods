@@ -1,5 +1,5 @@
 {
-	"geode": "v6.1.0",
+	"geode": "6.1.0",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091",
@@ -8,7 +8,7 @@
 	},
 	"id": "dymonie.autobuilder",
 	"name": "AutoBuilder",
-	"version": "v1.0.0",
+	"version": "1.0.0",
 	"developer": "dymonie",
 	"description": "Offline one-button layout generator for GD 2.2091"
 }
