@@ -13,8 +13,8 @@ class $modify(SmartBotPlayLayer, PlayLayer) {
         int jumpCooldown = 0;
     };
 
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
         auto winSize = CCDirector::sharedDirector()->getWinSize();
         auto label = CCLabelBMFont::create(g_botEnabled ? "Bot: ON" : "Bot: OFF", "bigFont.fnt");
