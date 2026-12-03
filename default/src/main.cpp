@@ -10,8 +10,7 @@ static bool g_botEnabled = false;
 
 class $modify(SmartBotBaseGameLayer, GJBaseGameLayer) {
     void destroyPlayer(PlayerObject* player, GameObject* obj) {
-        // In GD 2.2, collisions route through GJBaseGameLayer::destroyPlayer
-        if (g_botEnabled && obj != m_anticheatSpike) {
+        if (g_botEnabled) {
             return;
         }
         GJBaseGameLayer::destroyPlayer(player, obj);
@@ -72,7 +71,7 @@ class $modify(SmartBotPlayLayer, PlayLayer) {
         float dangerAbove = 0.f;
 
         for (auto* gameObj : CCArrayExt<GameObject*>(m_objects)) {
-            if (!gameObj || !gameObj->isVisible() || gameObj == m_anticheatSpike) continue;
+            if (!gameObj || !gameObj->isVisible()) continue;
 
             auto oPos = gameObj->getPosition();
             float dx = oPos.x - pPos.x;
