@@ -1,81 +1,123 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/EditorUI.hpp>
-#include <random>
-#include <string>
+#include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/UILayer.hpp>
+#include <cmath>
 
 using namespace geode::prelude;
 
-class $modify(MyAutoBuilderUI, EditorUI) {
-    bool init(LevelEditorLayer* editorLayer) {
-        if (!EditorUI::init(editorLayer)) return false;
+static bool g_botEnabled = false;
+
+class $modify(SmartBotUILayer, UILayer) {
+    CCMenuItemSpriteExtra* m_toggleBtn = nullptr;
+
+    bool init(GJBaseGameLayer* layer) {
+        if (!UILayer::init(layer)) return false;
 
         auto winSize = CCDirector::sharedDirector()->getWinSize();
+        auto label = CCLabelBMFont::create(g_botEnabled ? "Bot: ON" : "Bot: OFF", "bigFont.fnt");
+        label->setScale(0.45f);
 
-        auto btnSpr = ButtonSprite::create("Build", "goldFont.fnt", "GJ_button_01.png", 0.7f);
-        auto buildBtn = CCMenuItemSpriteExtra::create(
-            btnSpr,
+        m_toggleBtn = CCMenuItemSpriteExtra::create(
+            label,
             this,
-            menu_selector(MyAutoBuilderUI::onAutoBuild)
+            menu_selector(SmartBotUILayer::onToggleBot)
         );
 
         auto menu = CCMenu::create();
-        menu->addChild(buildBtn);
-        menu->setPosition({winSize.width - 55.f, winSize.height - 95.f});
-        menu->setID("autobuilder-menu"_spr);
+        menu->addChild(m_toggleBtn);
+        menu->setPosition({75.f, winSize.height - 25.f});
+        menu->setID("smartbot-menu"_spr);
         this->addChild(menu, 100);
 
         return true;
     }
 
-    void onAutoBuild(CCObject*) {
-        auto editor = LevelEditorLayer::get();
-        if (!editor) return;
+    void onToggleBot(CCObject*) {
+        g_botEnabled = !g_botEnabled;
+        if (auto label = typeinfo_cast<CCLabelBMFont*>(m_toggleBtn->getNormalImage())) {
+            label->setString(g_botEnabled ? "Bot: ON" : "Bot: OFF");
+            label->setColor(g_botEnabled ? ccColor3B{100, 255, 100} : ccColor3B{255, 255, 255});
+        }
+    }
+};
 
-        std::random_device rd;
-        std::mt19937 gen(rd());
-        std::uniform_int_distribution<> patternDist(0, 3);
+class $modify(SmartBotPlayLayer, PlayLayer) {
+    struct Fields {
+        bool isHolding = false;
+        int jumpCooldown = 0;
+    };
 
-        std::string levelStr = "";
-        float x = 300.f;
-        float y = 15.f;
+    void postUpdate(float dt) {
+        PlayLayer::postUpdate(dt);
 
-        // Generate 25 varied gameplay segments
-        for (int i = 0; i < 25; ++i) {
-            int pattern = patternDist(gen);
+        if (!g_botEnabled || !m_player1 || m_player1->m_isDead || m_hasCompletedLevel) {
+            if (m_fields->isHolding && m_player1) {
+                m_player1->releaseButton(PlayerButton::Jump);
+                m_fields->isHolding = false;
+            }
+            return;
+        }
 
-            if (pattern == 0) {
-                // Single spike jump over flat ground
-                for (int b = 0; b < 5; ++b) {
-                    levelStr += fmt::format("1,1,2,{},3,{};", x + b * 30.f, y);
+        if (m_fields->jumpCooldown > 0) {
+            m_fields->jumpCooldown--;
+        }
+
+        auto pPos = m_player1->getPosition();
+        float speed = m_player1->m_playerSpeed;
+        float lookAhead = 72.f * speed;
+        bool shouldJump = false;
+        bool shouldHold = false;
+
+        CCObject* obj = nullptr;
+        CCARRAY_FOREACH(m_objects, obj) {
+            auto gameObj = typeinfo_cast<GameObject*>(obj);
+            if (!gameObj || gameObj->m_isGroupDisabled) continue;
+
+            auto oPos = gameObj->getPosition();
+            float dx = oPos.x - pPos.x;
+            float dy = oPos.y - pPos.y;
+
+            if (dx < -10.f || dx > lookAhead) continue;
+
+            auto objType = gameObj->getType();
+
+            if (objType == GameObjectType::Hazard) {
+                if (std::abs(dy) < 28.f && dx > 12.f) {
+                    shouldJump = true;
                 }
-                levelStr += fmt::format("1,8,2,{},3,{};", x + 60.f, y + 30.f);
-                x += 150.f;
-            } else if (pattern == 1) {
-                // Elevated platform step-up
-                levelStr += fmt::format("1,1,2,{},3,{};", x, y);
-                levelStr += fmt::format("1,1,2,{},3,{};", x + 60.f, y + 30.f);
-                levelStr += fmt::format("1,1,2,{},3,{};", x + 90.f, y + 30.f);
-                levelStr += fmt::format("1,1,2,{},3,{};", x + 150.f, y + 60.f);
-                levelStr += fmt::format("1,1,2,{},3,{};", x + 180.f, y + 60.f);
-                x += 210.f;
-            } else if (pattern == 2) {
-                // Yellow jump orb gap
-                levelStr += fmt::format("1,1,2,{},3,{};", x, y);
-                levelStr += fmt::format("1,36,2,{},3,{};", x + 75.f, y + 45.f);
-                levelStr += fmt::format("1,1,2,{},3,{};", x + 150.f, y + 30.f);
-                levelStr += fmt::format("1,1,2,{},3,{};", x + 180.f, y + 30.f);
-                x += 210.f;
-            } else {
-                // Jump pad launch onto high platform
-                levelStr += fmt::format("1,1,2,{},3,{};", x, y);
-                levelStr += fmt::format("1,35,2,{},3,{};", x, y + 18.f);
-                levelStr += fmt::format("1,1,2,{},3,{};", x + 120.f, y + 90.f);
-                levelStr += fmt::format("1,1,2,{},3,{};", x + 150.f, y + 90.f);
-                x += 180.f;
+            } else if (objType == GameObjectType::Solid) {
+                if (dy > -8.f && dy < 24.f && dx > 15.f && dx < lookAhead * 0.85f) {
+                    shouldJump = true;
+                }
+            } else if (objType == GameObjectType::YellowJumpRing ||
+                       objType == GameObjectType::PinkJumpRing ||
+                       objType == GameObjectType::RedJumpRing ||
+                       objType == GameObjectType::BlueJumpRing ||
+                       objType == GameObjectType::GreenJumpRing) {
+                if (std::abs(dx) < 26.f && std::abs(dy) < 26.f) {
+                    shouldJump = true;
+                }
             }
         }
 
-        editor->createObjectsFromString(levelStr, true, true);
-        FLAlertLayer::create("AutoBuilder", "Generated 25 layout segments!", "OK")->show();
+        if (m_player1->m_isShip || m_player1->m_isBird || m_player1->m_isDart) {
+            if (pPos.y < 75.f) {
+                shouldHold = true;
+            }
+        }
+
+        if (shouldHold) {
+            if (!m_fields->isHolding) {
+                m_player1->pushButton(PlayerButton::Jump);
+                m_fields->isHolding = true;
+            }
+        } else if (shouldJump && m_fields->jumpCooldown == 0) {
+            m_player1->pushButton(PlayerButton::Jump);
+            m_fields->isHolding = true;
+            m_fields->jumpCooldown = 10;
+        } else if (m_fields->isHolding) {
+            m_player1->releaseButton(PlayerButton::Jump);
+            m_fields->isHolding = false;
+        }
     }
 };
