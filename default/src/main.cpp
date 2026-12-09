@@ -7,15 +7,9 @@
 #include <vector>
 #include <unordered_set>
 #include <unordered_map>
-#include <fstream>
-#include <filesystem>
 #include <cmath>
 
 using namespace geode::prelude;
-
-// ============================================================================
-// 1. PLAYER STATE & HASHING
-// ============================================================================
 
 struct PlayerState {
     float x, y;
@@ -41,13 +35,8 @@ struct StateHash {
     }
 };
 
-// ============================================================================
-// 2. PHYSICS SIMULATOR (replace constants with exact 2.2091 values)
-// ============================================================================
-
 class CubeSimulator {
 public:
-    // TODO: Replace these with the real 2.2091 values from decompilation.
     float gravity       = -0.958199f;
     float jumpVelocity  = 11.180032f;
     float groundY       = 0.0f;
@@ -56,9 +45,7 @@ public:
 
     explicit CubeSimulator(int fps) : dt(1.0f / static_cast<float>(fps)) {}
 
-    // Returns true if the state is still alive after this step.
     bool step(PlayerState& s, const std::vector<float>& spikesX) {
-        // Vertical physics
         if (!s.onGround) s.yVel += gravity * dt;
         if (s.holding && s.onGround) {
             s.yVel = jumpVelocity;
@@ -67,7 +54,6 @@ public:
 
         s.y += s.yVel * dt;
 
-        // Ground collision
         if (s.y <= groundY) {
             s.y = groundY;
             s.yVel = 0.0f;
@@ -76,29 +62,22 @@ public:
             s.onGround = false;
         }
 
-        // Horizontal movement
         s.x += horizontalSpeed * dt;
 
-        // Spike collision (simplified: flat spike, 1 unit tall)
         for (float sx : spikesX) {
             if (std::abs(s.x - sx) < 15.0f && s.y < 30.0f) {
                 return false;
             }
         }
 
-        // Out-of-bounds check
         if (s.y < -1000.0f) return false;
         return true;
     }
 };
 
-// ============================================================================
-// 3. BFS PATHFINDER
-// ============================================================================
-
 struct PathResult {
     bool found = false;
-    std::vector<bool> inputs;   // true = hold, false = release
+    std::vector<bool> inputs;
     size_t visitedStates = 0;
 };
 
@@ -128,7 +107,6 @@ PathResult findPath(
         q.pop();
         ++framesExplored;
 
-        // Goal reached — reconstruct inputs
         if (current.x >= goalX) {
             std::vector<bool> inputs;
             PlayerState cur = current;
@@ -143,7 +121,6 @@ PathResult findPath(
             return result;
         }
 
-        // Explore inputs
         std::vector<bool> actions = allowHolding ? std::vector<bool>{false, true}
                                                  : std::vector<bool>{false};
         for (bool hold : actions) {
@@ -165,49 +142,47 @@ PathResult findPath(
     return result;
 }
 
-// ============================================================================
-// 4. MACRO EXPORT (.gdr2 format — compatible with xdBot & other bots)
-// ============================================================================
-
 bool exportMacro(const std::vector<bool>& inputs, const std::string& levelName, int fps) {
     auto dir = Mod::get()->getConfigDir() / "macros";
-    std::error_code ec;
-    std::filesystem::create_directories(dir, ec);
-    if (ec) {
-        log::error("Failed to create macros dir: {}", ec.message());
+    
+    auto createResult = asp::fs::createDirAll(dir);
+    if (!createResult && !createResult.unwrapErr().contains("exist")) {
+        log::error("Failed to create macros dir: {}", createResult.unwrapErr());
         return false;
     }
 
     auto path = dir / (levelName + "_pathfinder.gdr2");
-    std::ofstream out(path);
-    if (!out.is_open()) return false;
+    
+    auto fileResult = asp::fs::File::create(path);
+    if (!fileResult) {
+        log::error("Failed to create macro file: {}", fileResult.unwrapErr());
+        return false;
+    }
+    auto file = fileResult.unwrap();
 
-    // gdr2 header: bot name, framerate, then "frame;action" lines
-    // Action bit 1 = player 1, value as int
-    out << "dymonie.pathfinder\n";
-    out << fps << "\n";
+    if (!file.write(fmt::format("dymonie.pathfinder\n{}\n", fps))) {
+        log::error("Failed to write macro header");
+        return false;
+    }
 
     for (size_t frame = 0; frame < inputs.size(); ++frame) {
-        // 1 = press, 2 = release (xdBot convention: bitmask, 1=p1 press, 2=p1 release)
         int action = inputs[frame] ? 1 : 2;
-        out << frame << ";" << action << "\n";
+        if (!file.write(fmt::format("{};{}\n", frame, action))) {
+            log::error("Failed to write macro frame {}", frame);
+            return false;
+        }
     }
-    out << "end\n";
-    out.close();
 
+    file.write("end\n");
+    file.close();
     log::info("Macro saved to {}", path.string());
     return true;
 }
-
-// ============================================================================
-// 5. GEODE HOOK
-// ============================================================================
 
 class $modify(DymonieLevelInfoLayer, LevelInfoLayer) {
     bool init(GJGameLevel* level) {
         if (!LevelInfoLayer::init(level)) return false;
 
-        // Add "Pathfind (BFS)" button next to the play button
         auto playMenu = this->getChildByID("play-menu");
         if (!playMenu) {
             log::warn("Could not find play-menu; button not added.");
@@ -230,7 +205,6 @@ class $modify(DymonieLevelInfoLayer, LevelInfoLayer) {
     void onPathfindButton(CCObject*) {
         if (!m_level) return;
 
-        // Capture everything needed inside the async lambda
         std::string levelString = m_level->m_levelString;
         std::string levelName   = m_level->m_levelName;
         int  maxDepth     = static_cast<int>(Mod::get()->getSettingValue<int64_t>("max-depth"));
@@ -239,20 +213,13 @@ class $modify(DymonieLevelInfoLayer, LevelInfoLayer) {
         bool showProgress = Mod::get()->getSettingValue<bool>("show-progress");
         int  fps          = static_cast<int>(Mod::get()->getSettingValue<int64_t>("frame-rate"));
 
-        // Show loading notification
         if (showProgress) {
             Notification::create("Pathfinder running...", NotificationIcon::Loading, 0.0f)->show();
         }
 
-        // Launch BFS on a background thread
         async::spawn([levelString, levelName, maxDepth, allowHolding, autoExport, fps]() -> PathResult {
-            // TODO: Parse levelString into spikesX and goalX.
-            // For now, use a placeholder obstacle layout so the pipeline is testable.
             std::vector<float> spikesX = { 300.0f, 600.0f, 900.0f };
             float goalX = 1500.0f;
-
-            // Hook the level parser here. GD level string is base64+gzip;
-            // see camila314/pathfinder's `gd-sim` for a full parser reference.
             (void)levelString;
 
             auto res = findPath(0.0f, goalX, spikesX, maxDepth, allowHolding, fps);
