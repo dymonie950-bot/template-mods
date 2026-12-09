@@ -1,32 +1,29 @@
+
 # Build folders
 build/
-build-*/
-/cmake-build-*/
+cmake-build-*/
 out/
 
-# Visual Studio Code
+# Geode generated files
+*.geode
+*.symbols.json
+
+# CMake
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+
+# IDE files
 .vscode/
-.history/
-*.code-workspace
-
-# Visual Studio
-.vs/
-
-# CLion
 .idea/
+*.suo
+*.user
 
-# Zed
-.zed/
+# System files
+.DS_Store
+Thumbs.db
 
-# Sublime Text
-*.sublime-workspace
-
-# CMake presets
-CMakeUserPresets.json
-
-# MacOS
-.DS_Store/
-
-# Other
-.cache/
-__pycache__/
+# Temporary files
+*.tmp
+*.log
