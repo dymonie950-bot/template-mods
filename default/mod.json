@@ -1,71 +1,20 @@
+
 {
-    "geode": "6.0.0",
+    "geode": "4.0.0",
     "gd": {
         "win": "2.2091",
         "android": "2.2091",
         "mac": "2.2091",
         "ios": "2.2091"
     },
-    "id": "dymonie.pathfinder",
-    "name": "Pathfinder (2.2091)",
+    "id": "guest1.pathfinder-ultimate",
+    "name": "Pathfinder Ultimate",
     "version": "1.0.0",
-    "developer": "dymonie",
-    "description": "A BFS-based pathfinder for GD 2.2091 by dymonie. Simulates cube physics and generates an input macro.",
-    "settings": {
-        "search-title": {
-            "type": "title",
-            "name": "Search Configuration"
-        },
-        "max-depth": {
-            "name": "Max Search Depth (frames)",
-            "description": "How many frames the BFS will explore before giving up. Higher values find longer paths but take exponentially longer.",
-            "type": "int",
-            "default": 10000,
-            "min": 100,
-            "max": 100000
-        },
-        "allow-holding": {
-            "name": "Allow Holding Input",
-            "description": "If enabled, the pathfinder can choose to hold the jump button. Disable this if you only want tap-based paths.",
-            "type": "bool",
-            "default": true
-        },
-        "simulate-gamemode": {
-            "name": "Gamemode to Simulate",
-            "description": "The physics model the pathfinder will use. Only Cube is fully implemented in the skeleton.",
-            "type": "string",
-            "default": "cube",
-            "options": [
-                "cube",
-                "ship",
-                "ball",
-                "ufo",
-                "wave"
-            ]
-        },
-        "frame-rate": {
-            "name": "Simulation FPS",
-            "description": "The assumed frame rate for physics integration. GD runs at 60 FPS by default.",
-            "type": "int",
-            "default": 60,
-            "min": 30,
-            "max": 240
-        },
-        "visual-title": {
-            "type": "title",
-            "name": "Visual Feedback"
-        },
-        "show-progress": {
-            "name": "Show Search Progress",
-            "description": "Display a loading spinner or progress bar while the BFS is running.",
-            "type": "bool",
-            "default": true
-        },
-        "auto-export": {
-            "name": "Auto-Export Macro",
-            "description": "Automatically save the generated .gdr2 macro to the mod's config directory when a path is found.",
-            "type": "bool",
-            "default": false
-        }
-    }
+    "developer": "guest1",
+    "description": "Advanced Geometry Dash pathfinder with jump prediction and collision analysis.",
+    "tags": [
+        "utility",
+        "enhancement"
+    ],
+    "dependencies": {}
 }
