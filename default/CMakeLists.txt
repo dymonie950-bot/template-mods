@@ -1,11 +1,21 @@
-cmake_minimum_required(VERSION 3.29)
-project(PathfinderSkeleton)
 
-set(CMAKE_CXX_STANDARD 23)
+cmake_minimum_required(VERSION 3.21)
+
+project(PathfinderUltimate VERSION 1.0.0)
+
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_library(${PROJECT_NAME} SHARED
-    src/main.cpp
+if(NOT DEFINED ENV{GEODE_SDK})
+    message(FATAL_ERROR "GEODE_SDK environment variable is not set!")
+endif()
+
+add_subdirectory($ENV{GEODE_SDK} ${CMAKE_BINARY_DIR}/geode)
+
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
+    src/*.cpp
 )
 
-target_link_libraries(${PROJECT_NAME} Geode)
+add_library(${PROJECT_NAME} SHARED ${SOURCES})
+
+setup_geode_mod(${PROJECT_NAME})
