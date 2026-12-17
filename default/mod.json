@@ -1,17 +1,37 @@
 {
-	"geode": "{{ geode }}",
-	"gd": {
-		"win": "2.2091",
-		"android": "2.2091",
-		"mac": "2.2091",
-		"ios": "2.2091"
-	},
-	"id": "{{ id }}",
-	"name": "{{ name }}",
-	"version": "{{ version }}",
-	"developer": "{{ developer }}",
-	"description": "{{ description }}",
-	"dependencies": {
-		"geode.node-ids": ">=v1.23.3"
-	}
+    "geode": "6.1.0",
+    "gd": {
+        "win": "2.2091",
+        "android": "2.2091"
+    },
+    "id": "yourname.pathfinder",
+    "name": "Pathfinder",
+    "version": "v1.0.0",
+    "developer": "YourName",
+    "description": "Searches for a jump sequence that beats a level, then plays it back.",
+    "tags": ["gameplay", "cheat"],
+    "settings": {
+        "search-speed": {
+            "type": "int",
+            "name": "Search Speed",
+            "description": "Physics ticks simulated per rendered frame while searching. Higher is faster but laggier.",
+            "default": 32,
+            "min": 4,
+            "max": 400
+        },
+        "decision-ticks": {
+            "type": "int",
+            "name": "Decision Ticks",
+            "description": "How often the bot may press or release (240 ticks = 1 second). Lower is more precise but much slower.",
+            "default": 4,
+            "min": 1,
+            "max": 24
+        },
+        "state-pruning": {
+            "type": "bool",
+            "name": "State Pruning",
+            "description": "Skip player states that already failed. Much faster. Turn off if no path is found.",
+            "default": true
+        }
+    }
 }
